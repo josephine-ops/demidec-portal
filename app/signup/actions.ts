@@ -62,7 +62,21 @@ export async function submitSignupAction(
 
   let parsedItems: LineItemInput[];
   try {
-    parsedItems = JSON.parse(clean(formData.get("items")) || "[]");
+    const raw: unknown = JSON.parse(clean(formData.get("items")) || "[]");
+    if (!Array.isArray(raw) || raw.length > 200) throw new Error();
+    // Whole-number quantities only, so a crafted request can't save
+    // fractional, negative or absurd amounts.
+    parsedItems = raw.map((i) => {
+      const quantity = Number(i?.quantity);
+      if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999) {
+        throw new Error();
+      }
+      return {
+        itemId: String(i?.itemId ?? ""),
+        quantity,
+        cardstock: i?.cardstock === true,
+      };
+    });
   } catch {
     return { error: "Invalid order items." };
   }

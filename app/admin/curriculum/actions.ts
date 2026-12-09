@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 type ActionResult<T> = T | { error: string };
@@ -17,6 +18,7 @@ export async function createMaterialAction(
     return { error: "Title, year, subject, and type are required." };
   }
 
+  await requireRole("admin");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("materials")
@@ -44,6 +46,7 @@ export async function updateMaterialAction(
 
   if (!title) return { error: "Title is required." };
 
+  await requireRole("admin");
   const supabase = await createClient();
   const { error } = await supabase
     .from("materials")
@@ -66,6 +69,7 @@ export async function updateMaterialAction(
 }
 
 export async function deleteMaterialAction(id: string): Promise<ActionResult<{ ok: true }>> {
+  await requireRole("admin");
   const supabase = await createClient();
 
   // Cascade-delete files in storage too. Files table cascades, but objects

@@ -50,7 +50,10 @@ export async function loginAction(formData: FormData): Promise<{ error: string }
     .eq("id", user.id)
     .single();
 
-  const target = next && next.startsWith("/") ? next : roleHome(profile?.role);
+  // Only follow same-site paths. "//evil.com" and "/\evil.com" also start with
+  // "/", but browsers treat them as links to another site.
+  const isSafeNext = /^\/(?![/\\])/.test(next);
+  const target = isSafeNext ? next : roleHome(profile?.role);
   redirect(target);
 }
 
