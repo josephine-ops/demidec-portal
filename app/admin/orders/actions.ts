@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { grantedCodes, seasonStartYear } from "@/lib/catalog";
+import { siteUrl } from "@/lib/site";
 
 type ActionResult<T> = T | { error: string };
 
@@ -127,10 +128,11 @@ export async function approveOrderAction(
   if (email) {
     let userId = await findUserIdByEmail(email);
     if (!userId) {
-      const { data: created, error } = await admin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: { display_name: order.coach_name },
+      // Creates the account and emails the coach a link to choose a
+      // password (Supabase "Invite user" template -> /auth/confirm).
+      const { data: created, error } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { display_name: order.coach_name },
+        redirectTo: `${siteUrl()}/set-password`,
       });
       if (error || !created.user) {
         return { error: `School unlocked, but the coach account failed: ${error?.message ?? "unknown error"}` };

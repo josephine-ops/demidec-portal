@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cardCheckoutEnabled, getStripe, siteUrl } from "@/lib/stripe";
+import { cardCheckoutEnabled, getStripe } from "@/lib/stripe";
+import { siteUrl } from "@/lib/site";
 import type { Json } from "@/lib/database.types";
 
 interface LineItemInput {

@@ -17,7 +17,7 @@ export function ForgotPasswordForm() {
     setError(null);
     const supabase = createClient();
     const redirectTo =
-      typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+      typeof window !== "undefined" ? `${window.location.origin}/set-password` : undefined;
     const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo,
     });

@@ -19,12 +19,3 @@ export function getStripe(): Stripe {
 export function cardCheckoutEnabled(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY);
 }
-
-// The public base URL of this deployment, used for Checkout return links.
-export function siteUrl(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  return "http://localhost:3000";
-}

@@ -51,7 +51,7 @@ export function ApproveOrderForm({
       }
       toast.success(
         result.coachCreated
-          ? "Approved. Materials unlocked and a coach account was created."
+          ? "Approved. Materials unlocked, and the coach was emailed an invite to set a password."
           : "Approved. Materials unlocked.",
       );
       router.refresh();
