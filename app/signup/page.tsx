@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SignupForm, type CatalogItem } from "./form";
+import { cardCheckoutEnabled } from "@/lib/stripe";
 
 const CURRENT_YEAR = "2026-2027";
 
@@ -35,9 +36,9 @@ export default async function SignupPage() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Pick the materials you want and fill in your contact details.
-          We&apos;ll generate a completed order form for you to print, sign,
-          and email to contact@demidec.com (or include with a purchase order).
-          No payment is collected here.
+          {cardCheckoutEnabled()
+            ? " Pay by card on Stripe's secure checkout, or get a completed order form to send with a check or purchase order."
+            : " We'll generate a completed order form for you to print, sign, and email to contact@demidec.com (or include with a purchase order). No payment is collected here."}
         </p>
         <p className="text-sm">
           Just curious?{" "}
@@ -47,7 +48,7 @@ export default async function SignupPage() {
         </p>
       </header>
 
-      <SignupForm catalog={catalog} />
+      <SignupForm catalog={catalog} cardCheckout={cardCheckoutEnabled()} />
 
       <footer className="border-t pt-6 text-xs text-muted-foreground">
         DemiDec · 912 Thistlegate Rd, Oak Park, CA 91377 · 1-866-325-7222 ·

@@ -45,7 +45,13 @@ function formatCurrency(cents: number) {
   });
 }
 
-export function SignupForm({ catalog }: { catalog: CatalogItem[] }) {
+export function SignupForm({
+  catalog,
+  cardCheckout,
+}: {
+  catalog: CatalogItem[];
+  cardCheckout: boolean;
+}) {
   const [state, setState] = useState<ItemState>({});
   const [paymentMethod, setPaymentMethod] = useState("");
   const [stateCode, setStateCode] = useState("");
@@ -218,9 +224,13 @@ export function SignupForm({ catalog }: { catalog: CatalogItem[] }) {
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          This page doesn&apos;t accept payment directly. You&apos;ll
-          download a completed order form and email it to
-          contact@demidec.com, or call us with a PO.
+          {cardCheckout && paymentMethod === "credit_card"
+            ? "After you submit, you'll pay on Stripe's secure checkout page. Your card details go to Stripe, never to DemiDec."
+            : paymentMethod === "po"
+              ? "After you submit, download your completed order form and email it with your PO to contact@demidec.com. Your materials unlock once we receive the PO."
+              : cardCheckout
+                ? "Paying by check or PO? After you submit, download your completed order form and email it to contact@demidec.com."
+                : "After you submit, download your completed order form and email it to contact@demidec.com, or call us with a PO."}
         </p>
       </section>
 
@@ -241,7 +251,11 @@ export function SignupForm({ catalog }: { catalog: CatalogItem[] }) {
       </section>
 
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Submitting…" : "Submit and get my order form"}
+        {pending
+          ? "Submitting…"
+          : cardCheckout && paymentMethod === "credit_card"
+            ? "Continue to secure payment"
+            : "Submit and get my order form"}
       </Button>
     </form>
   );
