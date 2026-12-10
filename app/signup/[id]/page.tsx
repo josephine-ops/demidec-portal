@@ -38,6 +38,7 @@ export default async function OrderRequestConfirmationPage({
   if (!request) notFound();
 
   const isPaid = request.status === "paid" || request.status === "approved";
+  const isCard = request.payment_method === "credit_card";
 
   const lines = Array.isArray(request.line_items)
     ? (request.line_items as unknown as LineItem[])
@@ -75,32 +76,36 @@ export default async function OrderRequestConfirmationPage({
           {isPaid ? "Order paid" : "Order request received"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Thanks, {request.coach_name}. We&apos;ve saved your order request.
-          Next: download your completed order form, sign it, and email it to{" "}
-          <a
-            href="mailto:contact@demidec.com"
-            className="text-primary hover:underline"
-          >
-            contact@demidec.com
-          </a>
-          .
+          Thanks, {request.coach_name}.{" "}
+          {isCard
+            ? isPaid
+              ? "Your card payment went through and your order is saved. You don't need to send anything else."
+              : "Your order is saved. Once your card payment goes through, you don't need to send anything else."
+            : request.payment_method === "po"
+              ? "Your order is saved. Next: download your completed order form and email it with your purchase order to "
+              : "Your order is saved. Next: download your completed order form, sign it, and email it to "}
+          {isCard ? null : (
+            <>
+              <a
+                href="mailto:contact@demidec.com"
+                className="text-primary hover:underline"
+              >
+                contact@demidec.com
+              </a>
+              .
+            </>
+          )}
         </p>
       </header>
 
       <div className="rounded-md border bg-white p-6 dark:bg-zinc-950">
         <p className="mb-4 text-sm text-muted-foreground">
-          Click below to download your invoice. Attach it to your email
-          (or include with a purchase order) to{" "}
-          <a
-            href="mailto:contact@demidec.com"
-            className="text-primary hover:underline"
-          >
-            contact@demidec.com
-          </a>
-          .
+          {isCard
+            ? "Download a copy of your order for your records."
+            : "Download your completed order form and attach it to your email (or include it with your purchase order)."}
         </p>
         <Button render={<a href={`/api/order-request/${id}/pdf`} />} nativeButton={false}>
-          Download invoice PDF
+          {isCard ? "Download order copy (PDF)" : "Download order form (PDF)"}
         </Button>
       </div>
 

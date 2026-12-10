@@ -10,6 +10,9 @@ export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const signature = request.headers.get("stripe-signature");
   if (!secret || !signature) {
+    console.error(
+      `Stripe webhook rejected: ${!secret ? "STRIPE_WEBHOOK_SECRET is not set" : "no stripe-signature header"}`,
+    );
     return new Response("Missing signature", { status: 400 });
   }
 
@@ -18,6 +21,9 @@ export async function POST(request: Request) {
   try {
     event = getStripe().webhooks.constructEvent(body, signature, secret);
   } catch {
+    console.error(
+      "Stripe webhook rejected: signature did not match STRIPE_WEBHOOK_SECRET (wrong destination's secret, or a test/live mix-up?)",
+    );
     return new Response("Bad signature", { status: 400 });
   }
 
