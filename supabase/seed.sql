@@ -99,6 +99,14 @@ values
   ('26MUF', '2026-2027', '1,000 Music Flashcards', null,
    'flashcards', 12000, 13500, 2500, 360);
 
+-- What the bundles unlock (single items default to their own code).
+update public.order_form_items set grants = array['RGP','PGP','WBP','CKP','FQP','SEP','LEP','CEP']
+  where sku_code = '26PACA';
+update public.order_form_items set grants = array['SCF','SSF','LLF','ECF','ARF','MUF']
+  where sku_code = '26FC8K';
+update public.order_form_items set grants = array['PPT','SQR','COMP','JEP','MLT','IT','SQCK','ET']
+  where sku_code = '26CBK';
+
 -- Default mail list for capturing emails from /free-sample submissions.
 -- The free-sample server action looks this list up by slug-name.
 insert into public.mail_lists (name, description) values

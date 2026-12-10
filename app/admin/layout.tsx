@@ -4,6 +4,7 @@ import { PortalShell, type NavLink } from "@/components/portal-shell";
 const links: NavLink[] = [
   { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/curriculum", label: "Curriculum" },
+  { href: "/admin/orders", label: "Orders" },
   { href: "/admin/schools", label: "Schools" },
   { href: "/admin/bundles", label: "Bundles" },
   { href: "/admin/years", label: "Years" },

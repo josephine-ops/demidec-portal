@@ -12,6 +12,12 @@ export type Json =
 export type UserRole = "admin" | "coach" | "student";
 export type FileType = "pdf" | "docx" | "other";
 export type OrderStatus = "draft" | "pending" | "paid" | "cancelled";
+export type OrderRequestStatus =
+  | "submitted"
+  | "awaiting_payment"
+  | "paid"
+  | "approved"
+  | "cancelled";
 
 type EmptyMap = { [_ in never]: never };
 
@@ -90,6 +96,7 @@ export type Database = {
           description: string | null;
           is_headline: boolean;
           is_free_sample: boolean;
+          product_code: string | null;
           release_date: string | null;
           created_at: string;
           updated_at: string;
@@ -103,6 +110,7 @@ export type Database = {
           description?: string | null;
           is_headline?: boolean;
           is_free_sample?: boolean;
+          product_code?: string | null;
           release_date?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -344,6 +352,7 @@ export type Database = {
           cardstock_shipping_cents: number;
           sort_order: number;
           is_active: boolean;
+          grants: string[];
           created_at: string;
         };
         Insert: {
@@ -358,6 +367,7 @@ export type Database = {
           cardstock_shipping_cents?: number;
           sort_order?: number;
           is_active?: boolean;
+          grants?: string[];
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["order_form_items"]["Insert"]>;
@@ -386,6 +396,14 @@ export type Database = {
           card_fee_cents: number;
           total_cents: number;
           submitted_at: string;
+          status: OrderRequestStatus;
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          amount_paid_cents: number | null;
+          paid_at: string | null;
+          school_id: string | null;
+          approved_at: string | null;
+          approved_by: string | null;
         };
         Insert: {
           id?: string;
@@ -409,8 +427,36 @@ export type Database = {
           card_fee_cents?: number;
           total_cents?: number;
           submitted_at?: string;
+          status?: OrderRequestStatus;
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          amount_paid_cents?: number | null;
+          paid_at?: string | null;
+          school_id?: string | null;
+          approved_at?: string | null;
+          approved_by?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["order_requests"]["Insert"]>;
+        Relationships: [];
+      };
+      school_entitlements: {
+        Row: {
+          id: string;
+          school_id: string;
+          year_id: string;
+          product_code: string;
+          order_request_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          year_id: string;
+          product_code: string;
+          order_request_id?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["school_entitlements"]["Insert"]>;
         Relationships: [];
       };
       mail_list_members: {

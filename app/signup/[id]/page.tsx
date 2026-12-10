@@ -22,10 +22,13 @@ function formatCurrency(cents: number) {
 
 export default async function OrderRequestConfirmationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ paid?: string; cancelled?: string }>;
 }) {
   const { id } = await params;
+  const query = await searchParams;
   const admin = createAdminClient();
   const { data: request } = await admin
     .from("order_requests")
@@ -34,14 +37,43 @@ export default async function OrderRequestConfirmationPage({
     .maybeSingle();
   if (!request) notFound();
 
+  const isPaid = request.status === "paid" || request.status === "approved";
+
   const lines = Array.isArray(request.line_items)
     ? (request.line_items as unknown as LineItem[])
     : [];
 
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 py-12">
+      {isPaid ? (
+        <div className="rounded-md border border-green-600/40 bg-green-50 p-4 text-sm dark:bg-green-950/30">
+          <p className="font-semibold">Payment received. Thank you!</p>
+          <p className="text-muted-foreground">
+            Stripe has emailed your receipt. We&apos;ll set up your
+            school&apos;s account and email you when your materials are ready.
+          </p>
+        </div>
+      ) : request.status === "awaiting_payment" && query.paid ? (
+        <div className="rounded-md border p-4 text-sm">
+          <p className="font-semibold">Confirming your payment…</p>
+          <p className="text-muted-foreground">
+            This usually takes a few seconds. Refresh this page to check.
+          </p>
+        </div>
+      ) : request.status === "awaiting_payment" || query.cancelled ? (
+        <div className="rounded-md border border-amber-600/40 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
+          <p className="font-semibold">Card payment not completed</p>
+          <p className="text-muted-foreground">
+            No charge was made. You can still pay by check or purchase order
+            using the form below, or start a new order to try your card again.
+          </p>
+        </div>
+      ) : null}
+
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold">Order request received</h1>
+        <h1 className="text-3xl font-semibold">
+          {isPaid ? "Order paid" : "Order request received"}
+        </h1>
         <p className="text-sm text-muted-foreground">
           Thanks, {request.coach_name}. We&apos;ve saved your order request.
           Next: download your completed order form, sign it, and email it to{" "}

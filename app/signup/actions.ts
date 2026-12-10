@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cardCheckoutEnabled, getStripe, siteUrl } from "@/lib/stripe";
 import type { Json } from "@/lib/database.types";
 
 interface LineItemInput {
@@ -201,5 +202,103 @@ export async function submitSignupAction(
     return { error: error?.message ?? "Failed to save order request." };
   }
 
+  if (payment_method === "credit_card" && cardCheckoutEnabled()) {
+    const checkoutUrl = await startCardCheckout({
+      orderRequestId: data.id,
+      email: submission.coach_school_email ?? submission.coach_home_email,
+      lineItems,
+      shipping_cents,
+      tax_cents,
+      card_fee_cents,
+      total_cents,
+    });
+    if ("error" in checkoutUrl) return checkoutUrl;
+    redirect(checkoutUrl.url);
+  }
+
   redirect(`/signup/${data.id}`);
+}
+
+// Sends the school to Stripe's hosted Checkout page. Every amount comes from
+// the totals computed above from the catalog, never from the browser, and the
+// webhook checks that Stripe collected exactly total_cents before marking
+// the order paid.
+async function startCardCheckout(args: {
+  orderRequestId: string;
+  email: string | null;
+  lineItems: PersistedLineItem[];
+  shipping_cents: number;
+  tax_cents: number;
+  card_fee_cents: number;
+  total_cents: number;
+}): Promise<{ url: string } | { error: string }> {
+  const line = (name: string, cents: number, quantity = 1) => ({
+    quantity,
+    price_data: {
+      currency: "usd",
+      unit_amount: cents,
+      product_data: { name },
+    },
+  });
+
+  const stripeLines = args.lineItems.map((li) =>
+    line(
+      `${li.sku_code} ${li.name}${li.variant === "cardstock" ? " (cardstock)" : ""}`,
+      li.unit_price_cents,
+      li.quantity,
+    ),
+  );
+  if (args.shipping_cents > 0) {
+    stripeLines.push(line("Cardstock shipping", args.shipping_cents));
+  }
+  if (args.tax_cents > 0) {
+    stripeLines.push(line("California sales tax (7.25%)", args.tax_cents));
+  }
+  if (args.card_fee_cents > 0) {
+    stripeLines.push(line("Credit card processing fee", args.card_fee_cents));
+  }
+
+  const listed = stripeLines.reduce(
+    (sum, l) => sum + l.price_data.unit_amount * l.quantity,
+    0,
+  );
+  if (listed !== args.total_cents) {
+    return { error: "Order total didn't add up. Please try again." };
+  }
+
+  const base = siteUrl();
+  let session;
+  try {
+    session = await getStripe().checkout.sessions.create(
+      {
+        mode: "payment",
+        line_items: stripeLines,
+        customer_email: args.email ?? undefined,
+        client_reference_id: args.orderRequestId,
+        metadata: { order_request_id: args.orderRequestId },
+        payment_intent_data: {
+          metadata: { order_request_id: args.orderRequestId },
+        },
+        success_url: `${base}/signup/${args.orderRequestId}?paid=1`,
+        cancel_url: `${base}/signup/${args.orderRequestId}?cancelled=1`,
+      },
+      { idempotencyKey: `checkout-${args.orderRequestId}` },
+    );
+  } catch {
+    return { error: "Couldn't start card payment. Please try again." };
+  }
+  if (!session.url) {
+    return { error: "Couldn't start card payment. Please try again." };
+  }
+
+  const admin = createAdminClient();
+  await admin
+    .from("order_requests")
+    .update({
+      status: "awaiting_payment",
+      stripe_checkout_session_id: session.id,
+    })
+    .eq("id", args.orderRequestId);
+
+  return { url: session.url };
 }

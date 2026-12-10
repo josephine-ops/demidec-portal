@@ -19,7 +19,7 @@ export default async function MaterialEditPage({
       supabase
         .from("materials")
         .select(
-          "id, year_id, subject_id, resource_type_id, title, description, is_headline, is_free_sample, release_date, created_at, updated_at",
+          "id, year_id, subject_id, resource_type_id, title, description, is_headline, is_free_sample, product_code, release_date, created_at, updated_at",
         )
         .eq("id", id)
         .single(),

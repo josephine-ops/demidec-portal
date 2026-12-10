@@ -40,6 +40,11 @@ export async function updateMaterialAction(
   const release_date = String(formData.get("release_date") ?? "").trim() || null;
   const is_headline = formData.get("is_headline") === "on";
   const is_free_sample = formData.get("is_free_sample") === "on";
+  const product_code =
+    String(formData.get("product_code") ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/^\d{2}/, "") || null;
   const year_id = String(formData.get("year_id") ?? "");
   const subject_id = String(formData.get("subject_id") ?? "");
   const resource_type_id = String(formData.get("resource_type_id") ?? "");
@@ -56,6 +61,7 @@ export async function updateMaterialAction(
       release_date,
       is_headline,
       is_free_sample,
+      product_code,
       year_id,
       subject_id,
       resource_type_id,

@@ -24,6 +24,7 @@ interface Material {
   description: string | null;
   is_headline: boolean;
   is_free_sample: boolean;
+  product_code: string | null;
   release_date: string | null;
 }
 
@@ -100,6 +101,19 @@ export function MaterialEditForm({ material, years, subjects, resourceTypes }: P
             type="date"
             defaultValue={material.release_date ?? ""}
           />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="product_code">Product code</Label>
+          <Input
+            id="product_code"
+            name="product_code"
+            placeholder="e.g. RGP, SCF, PPT"
+            defaultValue={material.product_code ?? ""}
+          />
+          <p className="text-xs text-muted-foreground">
+            The order-form SKU without the year (26RGP → RGP). Schools that
+            bought it can see this material.
+          </p>
         </div>
         <div className="flex items-end gap-2 pb-2">
           <Checkbox

@@ -8,6 +8,7 @@ const PUBLIC_PATHS = [
   "/signup",
   "/free-sample",
   "/api/order-request",
+  "/api/stripe/webhook",
 ];
 
 export async function updateSession(request: NextRequest) {
