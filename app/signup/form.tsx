@@ -227,7 +227,7 @@ export function SignupForm({
           {cardCheckout && paymentMethod === "credit_card"
             ? "After you submit, you'll pay on Stripe's secure checkout page. Your card details go to Stripe, never to DemiDec."
             : paymentMethod === "po"
-              ? "After you submit, download your completed order form and email it with your PO to contact@demidec.com. Your materials unlock once we receive the PO."
+              ? "After you submit, download your completed order form and email it with your PO to contact@demidec.com. Your materials will be available when we receive the PO."
               : cardCheckout
                 ? "Paying by check or PO? After you submit, download your completed order form and email it to contact@demidec.com."
                 : "After you submit, download your completed order form and email it to contact@demidec.com, or call us with a PO."}
