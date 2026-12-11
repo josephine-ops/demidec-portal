@@ -45,9 +45,9 @@ export async function setVisibilityAction(
 }
 
 /**
- * Turns student visibility on (or off) for every material the school can
- * see. When showing, anything with "answer" in its title (answer guides and
- * answer keys) is left as it is, so coaches can keep those to themselves.
+ * Shows students every material the school can see except answer guides and
+ * answer keys (anything with "answer" in its title), which are hidden. With
+ * show = false, hides everything.
  */
 export async function setAllVisibilityAction(
   show: boolean,
@@ -60,24 +60,26 @@ export async function setAllVisibilityAction(
   const supabase = await createClient();
 
   // RLS limits this to materials the school has bought.
-  let query = supabase.from("materials").select("id");
-  if (show) query = query.not("title", "ilike", "%answer%");
-  const { data: materials, error: readError } = await query;
+  const { data: materials, error: readError } = await supabase
+    .from("materials")
+    .select("id, title");
   if (readError) return { error: readError.message };
   if (!materials?.length) return { count: 0 };
 
-  const { error } = await supabase.from("coach_student_permissions").upsert(
-    materials.map((m) => ({
-      school_id: user.schoolId!,
-      material_id: m.id,
-      is_enabled: show,
-      set_by: user.id,
-      updated_at: new Date().toISOString(),
-    })),
-    { onConflict: "school_id,material_id" },
-  );
+  const now = new Date().toISOString();
+  const rows = materials.map((m) => ({
+    school_id: user.schoolId!,
+    material_id: m.id,
+    is_enabled: show && !/answer/i.test(m.title),
+    set_by: user.id,
+    updated_at: now,
+  }));
+
+  const { error } = await supabase
+    .from("coach_student_permissions")
+    .upsert(rows, { onConflict: "school_id,material_id" });
 
   if (error) return { error: error.message };
   revalidatePath("/coach/materials");
-  return { count: materials.length };
+  return { count: rows.filter((r) => r.is_enabled).length || rows.length };
 }

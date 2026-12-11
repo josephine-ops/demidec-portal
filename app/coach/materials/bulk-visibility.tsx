@@ -19,7 +19,7 @@ export function BulkVisibility() {
       }
       toast.success(
         show
-          ? `${result.count} materials are now visible to students. Answer guides and answer keys are unchanged.`
+          ? `${result.count} materials are now visible to students. Answer guides and answer keys are hidden.`
           : `All ${result.count} materials are now hidden from students.`,
       );
       router.refresh();
