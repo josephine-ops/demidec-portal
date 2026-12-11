@@ -41,7 +41,7 @@ export default async function StudentMaterialPage({
     .from("files")
     .select("id, filename, file_type, sort_order, uploaded_at")
     .eq("material_id", id)
-    .eq("file_type", "pdf")
+    .in("file_type", ["pdf", "audio"])
     .order("sort_order")
     .order("uploaded_at");
 

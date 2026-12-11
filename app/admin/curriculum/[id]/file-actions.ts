@@ -13,6 +13,7 @@ function detectType(filename: string): FileType {
   const ext = filename.split(".").pop()?.toLowerCase();
   if (ext === "pdf") return "pdf";
   if (ext === "docx" || ext === "doc") return "docx";
+  if (ext && ["mp3", "m4a", "wav", "ogg", "aac"].includes(ext)) return "audio";
   return "other";
 }
 

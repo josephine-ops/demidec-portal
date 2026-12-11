@@ -10,7 +10,7 @@ export type Json =
   | Json[];
 
 export type UserRole = "admin" | "coach" | "student";
-export type FileType = "pdf" | "docx" | "other";
+export type FileType = "pdf" | "docx" | "audio" | "other";
 export type OrderStatus = "draft" | "pending" | "paid" | "cancelled";
 export type OrderRequestStatus =
   | "submitted"

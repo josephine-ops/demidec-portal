@@ -237,6 +237,8 @@ def build() -> list[Material]:
 
 def file_type(p: Path) -> str:
     ext = p.suffix.lower()
+    if ext in (".mp3", ".m4a", ".wav"):
+        return "audio"
     return "pdf" if ext == ".pdf" else "docx" if ext == ".docx" else "other"
 
 
