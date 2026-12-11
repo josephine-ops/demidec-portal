@@ -75,7 +75,7 @@ export function StudentsManager({ students, remaining, loginUrl, schoolName }: P
       const result = await setStudentActiveAction(student.id, active);
       if ("error" in result) toast.error(result.error);
       else {
-        toast.success(`${student.displayName} turned ${active ? "on" : "off"}.`);
+        toast.success(`${student.displayName} ${active ? "reactivated" : "deactivated"}.`);
         router.refresh();
       }
     });
@@ -144,7 +144,7 @@ export function StudentsManager({ students, remaining, loginUrl, schoolName }: P
           </Button>
           <span className="text-sm text-muted-foreground">
             {remaining === 0
-              ? "No accounts left. Turn one off, or email contact@demidec.com for more."
+              ? "No accounts left. Deactivate one, or email contact@demidec.com for more."
               : `${remaining} account${remaining === 1 ? "" : "s"} left.`}
           </span>
         </div>
@@ -173,7 +173,7 @@ export function StudentsManager({ students, remaining, loginUrl, schoolName }: P
                   <TableCell>{s.grade ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={s.active ? "secondary" : "outline"}>
-                      {s.active ? "On" : "Off"}
+                      {s.active ? "Active" : "Deactivated"}
                     </Badge>
                   </TableCell>
                   <TableCell className="space-x-2 text-right">
@@ -183,12 +183,12 @@ export function StudentsManager({ students, remaining, loginUrl, schoolName }: P
                           New password
                         </Button>
                         <Button size="sm" variant="outline" disabled={pending} onClick={() => setActive(s, false)}>
-                          Turn off
+                          Deactivate
                         </Button>
                       </>
                     ) : (
                       <Button size="sm" variant="outline" disabled={pending} onClick={() => setActive(s, true)}>
-                        Turn back on
+                        Reactivate
                       </Button>
                     )}
                   </TableCell>

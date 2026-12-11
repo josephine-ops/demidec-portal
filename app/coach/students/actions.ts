@@ -75,7 +75,7 @@ export async function createStudentsAction(
     return {
       error:
         remaining <= 0
-          ? `All ${school.student_seats} student accounts are in use. Turn off an account you no longer need, or contact DemiDec for more.`
+          ? `All ${school.student_seats} student accounts are in use. Deactivate an account you no longer need, or contact DemiDec for more.`
           : `Only ${remaining} more student account${remaining === 1 ? "" : "s"} available. Remove some names, or contact DemiDec for more.`,
     };
   }
@@ -190,7 +190,7 @@ export async function setStudentActiveAction(
     if (error) {
       return {
         error: error.message.includes("seat limit")
-          ? "All of your school's student accounts are in use. Turn another one off first."
+          ? "All of your school's student accounts are in use. Deactivate another one first."
           : error.message,
       };
     }

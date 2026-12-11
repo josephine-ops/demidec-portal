@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
         ) : null}
         {error === "inactive" ? (
           <p className="rounded-md bg-amber-50 p-3 text-sm dark:bg-amber-950/30" role="alert">
-            This account has been turned off. Ask your coach if you think
+            This account has been deactivated. Ask your coach if you think
             that&apos;s a mistake.
           </p>
         ) : null}
