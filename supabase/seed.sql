@@ -10,14 +10,29 @@ insert into public.subjects (slug, name, sort_order) values
   ('math', 'Mathematics', 4),
   ('music', 'Music', 5),
   ('science', 'Science', 6),
-  ('social-science', 'Social Science', 7);
+  ('social-science', 'Social Science', 7),
+  ('all-subjects', 'All Subjects', 8),
+  ('speech-essay-interview', 'Speech, Essay & Interview', 9);
 
 insert into public.resource_types (slug, name, sort_order) values
   ('resource-guide', 'Resource Guide', 1),
   ('practice-test', 'Practice Test', 2),
   ('flashcards', 'Flashcards', 3),
   ('power-guide', 'Power Guide', 4),
-  ('cram-kit', 'Cram Kit', 5);
+  ('cram-kit', 'Cram Kit', 5),
+  ('workbook', 'Workbook', 6),
+  ('focused-quiz', 'Focused Quizzes', 7),
+  ('section-exam', 'Section Exams', 8),
+  ('leveled-exam', 'Leveled Exams', 9),
+  ('comprehensive-exam', 'Comprehensive Exams', 10),
+  ('powerpoint', 'PowerPoint Lectures', 11),
+  ('super-quiz-relay', 'Super Quiz Relays', 12),
+  ('competition-exam', 'Mock Competition Exams', 13),
+  ('demidanger', 'DemiDanger', 14),
+  ('listening-test', 'Music Listening Tests', 15),
+  ('impromptu', 'Impromptu Topics', 16),
+  ('essay-topics', 'Essay Topics', 17),
+  ('crunch-kit', 'Super Quiz Crunch Kit', 18);
 
 -- 2026-2027 order form catalog. Mirrors DemiDec_Order_Form_2026.pdf.
 -- online_price_cents / cardstock_price_cents are stored in cents to avoid
