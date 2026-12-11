@@ -7,8 +7,7 @@ import { SchoolEditForm } from "./school-edit-form";
 import { DeleteSchoolButton } from "./delete-school-button";
 import { MembersPanel } from "./members-panel";
 import { SubscriptionsPanel } from "./subscriptions-panel";
-import { StudentLoginPanel } from "./student-login-panel";
-import { emailToUsername } from "@/lib/student-login";
+import { SeatsPanel } from "./seats-panel";
 import type { UserRole } from "@/lib/database.types";
 
 async function loadEmails(): Promise<Map<string, string>> {
@@ -37,13 +36,13 @@ export default async function SchoolEditPage({
   ] = await Promise.all([
     supabase
       .from("schools")
-      .select("id, name, slug, active_year_id, created_at")
+      .select("id, name, slug, active_year_id, created_at, student_seats")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("years").select("id, year").order("year", { ascending: false }),
     supabase
       .from("profiles")
-      .select("id, role, display_name")
+      .select("id, role, display_name, active")
       .eq("school_id", id)
       .order("role")
       .order("display_name"),
@@ -65,16 +64,7 @@ export default async function SchoolEditPage({
     email: emails.get(p.id) ?? null,
   }));
 
-  // The shared student account for this school is whichever student-role
-  // profile matches an email under the student-login synthetic domain. If
-  // multiple exist (legacy state) we surface the first; the admin can fix it
-  // from the Members panel below.
-  const studentMember = members.find(
-    (m) => m.role === "student" && emailToUsername(m.email) !== null,
-  );
-  const existingUsername = studentMember
-    ? emailToUsername(studentMember.email)
-    : null;
+  const activeStudents = (profiles ?? []).filter((p) => p.role === "student" && p.active).length;
 
   const subscriptionsView = (subscriptions ?? []).map((s) => ({
     id: s.id,
@@ -107,17 +97,13 @@ export default async function SchoolEditPage({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Student login</h2>
+        <h2 className="text-lg font-medium">Student accounts</h2>
         <p className="text-sm text-muted-foreground">
-          One shared login that all students at this school use. Students sign
-          in with the username below — no email needed. The coach distributes
-          the credentials.
+          {activeStudents} in use. Coaches create and manage their students
+          under Students in the coach portal. Raise the limit when the school
+          buys extra accounts.
         </p>
-        <StudentLoginPanel
-          schoolId={school.id}
-          existingUsername={existingUsername}
-          schoolSlug={school.slug}
-        />
+        <SeatsPanel schoolId={school.id} seats={school.student_seats} />
       </section>
 
       <section className="space-y-3">

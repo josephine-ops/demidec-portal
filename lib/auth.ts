@@ -19,11 +19,12 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, school_id, display_name")
+    .select("role, school_id, display_name, active")
     .eq("id", user.id)
     .single();
 
-  if (!profile) return null;
+  // A deactivated account is treated as signed out.
+  if (!profile || !profile.active) return null;
   return {
     id: user.id,
     email: user.email ?? null,

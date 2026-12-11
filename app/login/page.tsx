@@ -19,6 +19,12 @@ export default async function LoginPage({ searchParams }: PageProps) {
             &ldquo;Forgot?&rdquo; below to get a new one.
           </p>
         ) : null}
+        {error === "inactive" ? (
+          <p className="rounded-md bg-amber-50 p-3 text-sm dark:bg-amber-950/30" role="alert">
+            This account has been turned off. Ask your coach if you think
+            that&apos;s a mistake.
+          </p>
+        ) : null}
         <LoginForm next={next} />
       </div>
     </div>

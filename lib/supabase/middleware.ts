@@ -53,11 +53,20 @@ export async function updateSession(request: NextRequest) {
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, active")
       .eq("id", user.id)
       .single();
 
-    const role = profile?.role;
+    // Signed in, but the account has no profile or was deactivated by a
+    // coach: allow public pages only, and explain on the login page.
+    const role = profile?.active ? profile.role : undefined;
+    if (!role) {
+      if (isPublic) return response;
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "?error=inactive";
+      return NextResponse.redirect(url);
+    }
 
     if (pathname === "/" || pathname === "/login") {
       const url = request.nextUrl.clone();

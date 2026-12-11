@@ -5,10 +5,6 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserRole } from "@/lib/database.types";
-import {
-  isValidUsername,
-  usernameToEmail,
-} from "@/lib/student-login";
 
 type ActionResult<T> = T | { error: string };
 
@@ -182,102 +178,20 @@ export async function createSubscriptionAction(
   return { id: data.id };
 }
 
-// Creates the shared student login for a school, or updates username/password
-// on the existing one. Idempotent — admins can re-run to rotate the password.
-export async function setStudentLoginAction(
+// Student accounts each school may have active at once (30 by default).
+// Raise it when a school buys extra accounts. The database refuses new or
+// reactivated students past this number.
+export async function setStudentSeatsAction(
   schoolId: string,
-  formData: FormData,
+  seats: number,
 ): Promise<ActionResult<{ ok: true }>> {
   await requireRole("admin");
-  const usernameInput = String(formData.get("username") ?? "")
-    .trim()
-    .toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  if (!isValidUsername(usernameInput)) {
-    return {
-      error:
-        "Username must be 2-32 characters, lowercase letters/numbers/dashes/underscores, starting with a letter or number.",
-    };
+  if (!Number.isInteger(seats) || seats < 0 || seats > 1000) {
+    return { error: "Enter a whole number from 0 to 1000." };
   }
-
   const admin = createAdminClient();
-  const email = usernameToEmail(usernameInput);
-
-  // Look up the school's existing shared student profile (one per school by
-  // convention — we don't enforce it at the DB level but the UI assumes it).
-  const { data: existing } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("school_id", schoolId)
-    .eq("role", "student")
-    .limit(1)
-    .maybeSingle();
-
-  if (existing) {
-    if (!password) {
-      // Update just the username (email). Keep current password.
-      const { error } = await admin.auth.admin.updateUserById(existing.id, {
-        email,
-        email_confirm: true,
-      });
-      if (error) {
-        if (error.message.toLowerCase().includes("already")) {
-          return { error: "That username is already in use." };
-        }
-        return { error: error.message };
-      }
-    } else {
-      if (password.length < 8) {
-        return { error: "Password must be at least 8 characters." };
-      }
-      const { error } = await admin.auth.admin.updateUserById(existing.id, {
-        email,
-        password,
-        email_confirm: true,
-      });
-      if (error) {
-        if (error.message.toLowerCase().includes("already")) {
-          return { error: "That username is already in use." };
-        }
-        return { error: error.message };
-      }
-    }
-  } else {
-    if (password.length < 8) {
-      return { error: "Password must be at least 8 characters." };
-    }
-    const { data: school } = await admin
-      .from("schools")
-      .select("name")
-      .eq("id", schoolId)
-      .maybeSingle();
-    const displayName = school ? `${school.name} students` : "Students";
-
-    const { data: created, error } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: {
-        role: "student",
-        school_id: schoolId,
-        display_name: displayName,
-      },
-    });
-    if (error || !created.user) {
-      if (error?.message.toLowerCase().includes("already")) {
-        return { error: "That username is already in use." };
-      }
-      return { error: error?.message ?? "Failed to create student account." };
-    }
-    // The handle_new_user trigger creates a profile row with whatever
-    // role/school_id is in user_metadata, but the trigger predates this
-    // feature so we defensively confirm + correct the row here.
-    await admin
-      .from("profiles")
-      .update({ school_id: schoolId, role: "student", display_name: displayName })
-      .eq("id", created.user.id);
-  }
-
+  const { error } = await admin.from("schools").update({ student_seats: seats }).eq("id", schoolId);
+  if (error) return { error: error.message };
   revalidatePath(`/admin/schools/${schoolId}`);
   return { ok: true };
 }

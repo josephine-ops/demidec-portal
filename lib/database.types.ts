@@ -49,6 +49,7 @@ export type Database = {
           slug: string;
           active_year_id: string | null;
           created_at: string;
+          student_seats: number;
         };
         Insert: {
           id?: string;
@@ -56,6 +57,7 @@ export type Database = {
           slug: string;
           active_year_id?: string | null;
           created_at?: string;
+          student_seats?: number;
         };
         Update: Partial<Database["public"]["Tables"]["schools"]["Insert"]>;
         Relationships: [
@@ -75,6 +77,9 @@ export type Database = {
           role: UserRole;
           display_name: string | null;
           created_at: string;
+          username: string | null;
+          grade_level: string | null;
+          active: boolean;
         };
         Insert: {
           id: string;
@@ -82,6 +87,9 @@ export type Database = {
           role: UserRole;
           display_name?: string | null;
           created_at?: string;
+          username?: string | null;
+          grade_level?: string | null;
+          active?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
         Relationships: [];

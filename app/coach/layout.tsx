@@ -4,7 +4,7 @@ import { PortalShell, type NavLink } from "@/components/portal-shell";
 const links: NavLink[] = [
   { href: "/coach/dashboard", label: "Dashboard" },
   { href: "/coach/materials", label: "Materials" },
-  { href: "/coach/student-login", label: "Student login" },
+  { href: "/coach/students", label: "Students" },
 ];
 
 export default async function CoachLayout({
