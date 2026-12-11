@@ -39,9 +39,9 @@ export default async function CoachStudentsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Students</h1>
         <p className="text-sm text-muted-foreground">
-          {used} of {seats} student accounts in use at {school?.name ?? "your school"}.
-          Each student signs in with their own username and password. Accounts
-          you turn off don&apos;t count toward the {seats}.
+          You are using {used} out of {seats} student accounts. Each student
+          signs in with their own username and password. Deactivated accounts
+          don&apos;t count toward the {seats}.
         </p>
       </div>
       <StudentsManager
