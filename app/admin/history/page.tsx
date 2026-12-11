@@ -19,17 +19,22 @@ async function loadEmails(): Promise<Map<string, string>> {
   return new Map((data?.users ?? []).map((u) => [u.id, u.email ?? ""]));
 }
 
-export default async function HistoryPage() {
+export default async function HistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ school?: string }>;
+}) {
+  const { school: schoolFilter } = await searchParams;
   const supabase = await createClient();
+  const { data: schoolOptions } = await supabase.from("schools").select("id, name").order("name");
+  const downloadsQuery = supabase
+    .from("download_log")
+    .select("id, downloaded_at, profile_id, stamped, materials(title), files(filename), schools(name)")
+    .order("downloaded_at", { ascending: false })
+    .limit(schoolFilter ? 500 : DOWNLOADS_LIMIT);
 
   const [{ data: downloads }, { data: orders }, emails] = await Promise.all([
-    supabase
-      .from("download_log")
-      .select(
-        "id, downloaded_at, profile_id, materials(title), files(filename)",
-      )
-      .order("downloaded_at", { ascending: false })
-      .limit(DOWNLOADS_LIMIT),
+    schoolFilter ? downloadsQuery.eq("school_id", schoolFilter) : downloadsQuery,
     supabase
       .from("orders")
       .select(
@@ -51,7 +56,7 @@ export default async function HistoryPage() {
   const { data: profiles } = profileIds.length
     ? await supabase
         .from("profiles")
-        .select("id, display_name, role")
+        .select("id, display_name, role, username")
         .in("id", profileIds)
     : { data: [] };
   const profileById = new Map(
@@ -69,13 +74,35 @@ export default async function HistoryPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Downloads</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-lg font-medium">Downloads</h2>
+          <form method="get" className="flex items-center gap-2 text-sm">
+            <label htmlFor="school">School</label>
+            <select
+              id="school"
+              name="school"
+              defaultValue={schoolFilter ?? ""}
+              className="h-8 rounded-md border border-input bg-transparent px-2"
+            >
+              <option value="">All schools (latest {DOWNLOADS_LIMIT})</option>
+              {(schoolOptions ?? []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="h-8 rounded-md border px-3">
+              Show
+            </button>
+          </form>
+        </div>
         <div className="rounded-md border bg-white dark:bg-zinc-950">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>When</TableHead>
                 <TableHead>User</TableHead>
+                <TableHead>School</TableHead>
                 <TableHead>Material</TableHead>
                 <TableHead>File</TableHead>
               </TableRow>
@@ -102,20 +129,28 @@ export default async function HistoryPage() {
                         </span>
                         {profile ? (
                           <span className="text-xs text-muted-foreground">
-                            {email} · {profile.role}
+                            {profile.username ?? email} · {profile.role}
                           </span>
                         ) : null}
                       </div>
                     </TableCell>
+                    <TableCell className="text-sm">
+                      {(row.schools as { name: string } | null)?.name ?? "—"}
+                    </TableCell>
                     <TableCell>{material ?? "—"}</TableCell>
-                    <TableCell className="text-sm">{file ?? "—"}</TableCell>
+                    <TableCell className="text-sm">
+                      {file ?? "—"}
+                      {row.stamped ? (
+                        <span className="ml-2 text-xs text-muted-foreground">stamped</span>
+                      ) : null}
+                    </TableCell>
                   </TableRow>
                 );
               })}
               {(downloads ?? []).length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={4}
+                    colSpan={5}
                     className="py-8 text-center text-sm text-muted-foreground"
                   >
                     No downloads yet.

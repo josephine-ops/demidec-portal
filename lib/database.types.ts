@@ -305,6 +305,8 @@ export type Database = {
           material_id: string | null;
           file_id: string | null;
           downloaded_at: string;
+          school_id: string | null;
+          stamped: boolean;
         };
         Insert: {
           id?: string;
@@ -312,6 +314,8 @@ export type Database = {
           material_id?: string | null;
           file_id?: string | null;
           downloaded_at?: string;
+          school_id?: string | null;
+          stamped?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["download_log"]["Insert"]>;
         Relationships: [
@@ -327,6 +331,13 @@ export type Database = {
             columns: ["file_id"];
             isOneToOne: false;
             referencedRelation: "files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "download_log_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
             referencedColumns: ["id"];
           },
         ];
