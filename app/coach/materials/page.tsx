@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MaterialsFilters } from "./filters";
 import { VisibilityToggle } from "./toggle";
+import { BulkVisibility } from "./bulk-visibility";
 
 const PAGE_SIZE = 25;
 
@@ -89,11 +90,14 @@ export default async function CoachMaterialsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Materials</h1>
-        <p className="text-sm text-muted-foreground">
-          Toggle visibility to control what students at your school can see.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Materials</h1>
+          <p className="text-sm text-muted-foreground">
+            Tick a box to let your students see that material.
+          </p>
+        </div>
+        <BulkVisibility />
       </div>
 
       <MaterialsFilters
@@ -140,7 +144,11 @@ export default async function CoachMaterialsPage({
                       : "—"}
                   </TableCell>
                   <TableCell className="text-center">
-                    <VisibilityToggle materialId={m.id} initial={enabled} />
+                    <VisibilityToggle
+                      key={`${m.id}-${enabled}`}
+                      materialId={m.id}
+                      initial={enabled}
+                    />
                   </TableCell>
                 </TableRow>
               );
