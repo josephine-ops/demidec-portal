@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { grantedCodes } from "@/lib/catalog";
 import { StatusBadge, formatCurrency, PAYMENT_LABELS } from "../shared";
 import { ApproveOrderForm } from "./approve-form";
+import { InvoicePanel } from "./invoice-panel";
+import { INVOICE_DAYS_UNTIL_DUE } from "@/lib/invoices";
 
 interface StoredLineItem {
   item_id: string;
@@ -135,7 +137,32 @@ export default async function OrderDetailPage({
           )}
           .
         </p>
-      ) : canApprove ? (
+      ) : null}
+
+      {order.status === "approved" && order.payment_method === "po" ? (
+        <InvoicePanel
+          orderId={order.id}
+          poNumber={order.po_number}
+          invoiceUrl={order.stripe_invoice_url}
+          sentAt={order.invoice_sent_at ? fmtDate(order.invoice_sent_at) : null}
+          dueDate={
+            order.invoice_sent_at
+              ? fmtDate(
+                  new Date(
+                    new Date(order.invoice_sent_at).getTime() + INVOICE_DAYS_UNTIL_DUE * 86400000,
+                  ).toISOString(),
+                )
+              : null
+          }
+          paidLabel={
+            order.paid_at
+              ? `Paid ${formatCurrency(order.amount_paid_cents ?? 0)} on ${fmtDate(order.paid_at)}.`
+              : null
+          }
+        />
+      ) : null}
+
+      {order.status === "approved" ? null : canApprove ? (
         <ApproveOrderForm
           orderId={order.id}
           orderSchoolName={order.school_name}
@@ -154,6 +181,10 @@ export default async function OrderDetailPage({
       )}
     </div>
   );
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US");
 }
 
 export const dynamic = "force-dynamic";

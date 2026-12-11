@@ -404,6 +404,10 @@ export type Database = {
           school_id: string | null;
           approved_at: string | null;
           approved_by: string | null;
+          po_number: string | null;
+          stripe_invoice_id: string | null;
+          stripe_invoice_url: string | null;
+          invoice_sent_at: string | null;
         };
         Insert: {
           id?: string;
@@ -435,6 +439,10 @@ export type Database = {
           school_id?: string | null;
           approved_at?: string | null;
           approved_by?: string | null;
+          po_number?: string | null;
+          stripe_invoice_id?: string | null;
+          stripe_invoice_url?: string | null;
+          invoice_sent_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["order_requests"]["Insert"]>;
         Relationships: [];

@@ -17,7 +17,7 @@ export default async function OrdersPage() {
   const { data: orders } = await admin
     .from("order_requests")
     .select(
-      "id, submitted_at, school_name, coach_name, payment_method, total_cents, status",
+      "id, submitted_at, school_name, coach_name, payment_method, total_cents, status, paid_at, invoice_sent_at",
     )
     .order("submitted_at", { ascending: false })
     .limit(200);
@@ -70,6 +70,11 @@ export default async function OrdersPage() {
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={o.status} />
+                  {o.status === "approved" && o.payment_method === "po" && !o.paid_at ? (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {o.invoice_sent_at ? "Invoice unpaid" : "Invoice not sent"}
+                    </span>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}

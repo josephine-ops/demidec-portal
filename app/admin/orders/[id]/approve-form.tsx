@@ -54,6 +54,11 @@ export function ApproveOrderForm({
           ? "Approved. Materials unlocked, and the coach was emailed an invite to set a password."
           : "Approved. Materials unlocked.",
       );
+      if (result.invoice === "sent") {
+        toast.success("Invoice emailed to the coach (due in 30 days).");
+      } else if (typeof result.invoice === "object") {
+        toast.error(`Invoice not sent: ${result.invoice.error}`);
+      }
       router.refresh();
     });
   }
@@ -81,8 +86,18 @@ export function ApproveOrderForm({
             : paymentMethod === "check"
               ? " (check)"
               : ""}
-          . Only approve once the check or PO has been received.
+          .{" "}
+          {paymentMethod === "po"
+            ? "Approve once the PO has arrived. Approving unlocks the materials and emails the school a Stripe invoice due in 30 days."
+            : "Only approve once the check has been received."}
         </p>
+      ) : null}
+
+      {paymentMethod === "po" ? (
+        <div className="space-y-1">
+          <Label htmlFor="po_number">PO number (printed on the invoice)</Label>
+          <Input id="po_number" name="po_number" maxLength={80} placeholder="e.g. 4500123456" />
+        </div>
       ) : null}
 
       <fieldset className="space-y-3">

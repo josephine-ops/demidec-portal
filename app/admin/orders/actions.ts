@@ -5,6 +5,8 @@ import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { grantedCodes, seasonStartYear } from "@/lib/catalog";
 import { siteUrl } from "@/lib/site";
+import { cardCheckoutEnabled } from "@/lib/stripe";
+import { sendPoInvoice } from "@/lib/invoices";
 
 type ActionResult<T> = T | { error: string };
 
@@ -39,7 +41,9 @@ async function findUserIdByEmail(email: string): Promise<string | null> {
 export async function approveOrderAction(
   orderId: string,
   formData: FormData,
-): Promise<ActionResult<{ schoolId: string; coachCreated: boolean }>> {
+): Promise<
+  ActionResult<{ schoolId: string; coachCreated: boolean; invoice: "sent" | "none" | { error: string } }>
+> {
   const me = await requireRole("admin");
   const admin = createAdminClient();
 
@@ -154,6 +158,11 @@ export async function approveOrderAction(
     }
   }
 
+  const poNumber =
+    order.payment_method === "po"
+      ? String(formData.get("po_number") ?? "").trim().slice(0, 80) || null
+      : null;
+
   await admin
     .from("order_requests")
     .update({
@@ -161,13 +170,35 @@ export async function approveOrderAction(
       school_id: schoolId,
       approved_at: new Date().toISOString(),
       approved_by: me.id,
+      ...(poNumber ? { po_number: poNumber } : {}),
     })
     .eq("id", orderId);
+
+  // Purchase orders: bill the school now, net 30. The materials are already
+  // unlocked, so a failure here is reported but doesn't undo the approval.
+  let invoice: "sent" | "none" | { error: string } = "none";
+  if (order.payment_method === "po" && cardCheckoutEnabled()) {
+    const result = await sendPoInvoice(orderId);
+    invoice = "error" in result ? { error: result.error } : "sent";
+  }
 
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath(`/admin/schools/${schoolId}`);
-  return { schoolId, coachCreated };
+  return { schoolId, coachCreated, invoice };
+}
+
+// Retry button on the order page, for a PO invoice that failed or was
+// never sent.
+export async function sendInvoiceAction(
+  orderId: string,
+): Promise<ActionResult<{ url: string | null }>> {
+  await requireRole("admin");
+  if (!cardCheckoutEnabled()) return { error: "Stripe isn't set up on this site." };
+  const result = await sendPoInvoice(orderId);
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+  return result;
 }
 
 export async function cancelOrderAction(

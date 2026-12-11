@@ -2,7 +2,8 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Stripe calls this endpoint when a Checkout payment finishes or expires.
+// Stripe calls this endpoint when a Checkout payment finishes or expires,
+// and when a purchase-order invoice is paid.
 // Nothing here trusts the request until Stripe's signature checks out, and an
 // order is only marked paid if Stripe collected exactly the order's total.
 // Handlers are idempotent: Stripe may deliver the same event more than once.
@@ -34,6 +35,9 @@ export async function POST(request: Request) {
       break;
     case "checkout.session.expired":
       await markExpired(event.data.object);
+      break;
+    case "invoice.paid":
+      await markInvoicePaid(event.data.object);
       break;
   }
 
@@ -91,4 +95,32 @@ async function markExpired(session: Stripe.Checkout.Session) {
     .eq("id", orderId)
     .eq("stripe_checkout_session_id", session.id)
     .eq("status", "awaiting_payment");
+}
+
+// A purchase-order invoice was paid (online, or marked paid in Stripe when a
+// check arrives). The order is already approved; this records the payment.
+async function markInvoicePaid(invoice: Stripe.Invoice) {
+  const orderId = invoice.metadata?.order_request_id;
+  if (!orderId || !invoice.id) return;
+
+  const admin = createAdminClient();
+  const { data: order } = await admin
+    .from("order_requests")
+    .select("id, total_cents, stripe_invoice_id, paid_at")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!order || order.stripe_invoice_id !== invoice.id || order.paid_at) return;
+
+  if (invoice.currency !== "usd" || invoice.total !== order.total_cents) {
+    console.error(
+      `Stripe invoice mismatch for order ${orderId}: expected ${order.total_cents}, invoice total ${invoice.total} ${invoice.currency}`,
+    );
+    return;
+  }
+
+  await admin
+    .from("order_requests")
+    .update({ amount_paid_cents: invoice.total, paid_at: new Date().toISOString() })
+    .eq("id", orderId)
+    .is("paid_at", null);
 }
