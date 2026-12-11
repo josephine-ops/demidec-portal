@@ -334,6 +334,7 @@ def run(materials: list[Material]) -> None:
             mid = api.rest("POST", "materials", body={
                 "year_id": year_id, "subject_id": subjects[m.subject], "resource_type_id": types[m.rtype],
                 "title": m.title, "product_code": m.code, "description": m.description,
+                "is_headline": True,  # published to schools that bought it
             }, prefer="return=representation")[0]["id"]
         have = {r["filename"] for r in api.rest("GET", "files", params={
             "material_id": f"eq.{mid}", "select": "filename"})}
