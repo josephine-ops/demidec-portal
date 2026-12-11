@@ -3,8 +3,8 @@
     py scripts/import_materials_2026.py plan     # list what would be uploaded
     py scripts/import_materials_2026.py run      # create materials and upload
 
-Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env.local
-(never printed). Safe to re-run: a material is matched by year + title, and a
+Reads SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from .env.import
+(git-ignored; never printed). Safe to re-run: a material is matched by year + title, and a
 file already recorded for a material is skipped.
 
 Rules agreed with the user (2026-12-11):
@@ -258,13 +258,25 @@ def plan(materials: list[Material]) -> None:
 
 # ---------------- upload ----------------
 
+# The live portal project. .env.local points at a local test database, so
+# the import reads the live address and service key from .env.import
+# (git-ignored) and refuses any other project.
+LIVE_URL = "https://gmsqokjuyxwskfjtsnpa.supabase.co"
+
+
 def env() -> tuple[str, str]:
     vals = {}
-    for line in (REPO / ".env.local").read_text(encoding="utf-8").splitlines():
+    for line in (REPO / ".env.import").read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
             k, v = line.split("=", 1)
             vals[k.strip()] = v.strip().strip('"')
-    return vals["NEXT_PUBLIC_SUPABASE_URL"].rstrip("/"), vals["SUPABASE_SERVICE_ROLE_KEY"]
+    url = vals.get("SUPABASE_URL", "").rstrip("/")
+    key = vals.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if url != LIVE_URL:
+        raise SystemExit(f".env.import must set SUPABASE_URL={LIVE_URL}")
+    if len(key) < 30:
+        raise SystemExit(".env.import has no SUPABASE_SERVICE_ROLE_KEY yet")
+    return url, key
 
 
 class Api:
